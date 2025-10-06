@@ -180,3 +180,24 @@ help-docker: ## Ayuda para Docker
 	@echo "  make docker-run   - Ejecutar contenedores"
 	@echo "  make docker-logs  - Ver logs"
 	@echo "  make docker-stop  - Detener contenedores"
+
+# Integración Veyon
+veyon-fork: ## Crear fork de Veyon
+	gh repo fork veyon/veyon --clone=false
+	@echo "Fork de Veyon creado: https://github.com/JackStar6677-1/veyon"
+
+veyon-sync: ## Sincronizar con Veyon
+	python integrations/veyon/scripts/campuscare-veyon.py --sync-to-campuscare
+
+veyon-mapping: ## Mapeo físico con Veyon
+	python integrations/veyon/scripts/campuscare-veyon.py --physical-mapping --room $(ROOM)
+
+veyon-setup: ## Configurar integración Veyon
+	python integrations/veyon/scripts/campuscare-veyon.py
+
+help-veyon: ## Ayuda para Veyon
+	@echo "Comandos de Veyon:"
+	@echo "  make veyon-fork    - Crear fork de Veyon"
+	@echo "  make veyon-sync    - Sincronizar con Veyon"
+	@echo "  make veyon-mapping - Mapeo físico (usar ROOM=nombre)"
+	@echo "  make veyon-setup   - Configurar integración"

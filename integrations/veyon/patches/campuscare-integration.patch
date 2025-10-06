@@ -1,0 +1,66 @@
+--- a/core/include/VeyonCore.h
++++ b/core/include/VeyonCore.h
+@@ -50,6 +50,7 @@
+ #include "VeyonCore.h"
+ #include "VeyonCore.h"
+ #include "VeyonCore.h"
++#include "CampusCareIntegration.h"
+ 
+ VEYON_CORE_EXPORT VeyonCore& veyonCore();
+ 
+--- a/core/src/VeyonCore.cpp
++++ b/core/src/VeyonCore.cpp
+@@ -100,6 +100,7 @@
+ #include "VeyonCore.h"
+ #include "VeyonCore.h"
+ #include "VeyonCore.h"
++#include "CampusCareIntegration.h"
+ 
+ VeyonCore::VeyonCore( QObject* parent ) :
+ 	QObject( parent ),
+@@ -200,6 +201,8 @@
+ 	m_pluginManager( new PluginManager( this ) ),
+ 	m_authenticationManager( new AuthenticationManager( this ) ),
+ 	m_authenticationCredentials( new AuthenticationCredentials( this ) ),
++	m_campusCareIntegration( new CampusCareIntegration( this ) ),
+ 	m_networkObjectDirectoryManager( new NetworkObjectDirectoryManager( this ) ),
+ 	m_networkObjectFilterManager( new NetworkObjectFilterManager( this ) ),
+ 	m_userManager( new UserManager( this ) ),
+@@ -300,6 +303,11 @@
+ 	return m_authenticationCredentials;
+ }
+ 
++CampusCareIntegration* VeyonCore::campusCareIntegration() const
++{
++	return m_campusCareIntegration;
++}
+ 
+ NetworkObjectDirectoryManager* VeyonCore::networkObjectDirectoryManager() const
+ {
+ 	return m_networkObjectDirectoryManager;
+--- a/core/src/VeyonCore.h
++++ b/core/src/VeyonCore.h
+@@ -60,6 +60,7 @@
+ class AuthenticationManager;
+ class AuthenticationCredentials;
+ class NetworkObjectDirectoryManager;
++class CampusCareIntegration;
+ class NetworkObjectFilterManager;
+ class UserManager;
+ class ComputerControlInterface;
+@@ -100,6 +101,7 @@
+ 	AuthenticationManager* authenticationManager() const;
+ 	AuthenticationCredentials* authenticationCredentials() const;
+ 	NetworkObjectDirectoryManager* networkObjectDirectoryManager() const;
++	CampusCareIntegration* campusCareIntegration() const;
+ 	NetworkObjectFilterManager* networkObjectFilterManager() const;
+ 	UserManager* userManager() const;
+ 	ComputerControlInterface* computerControlInterface() const;
+@@ -120,6 +122,7 @@
+ 	PluginManager* m_pluginManager;
+ 	AuthenticationManager* m_authenticationManager;
+ 	AuthenticationCredentials* m_authenticationCredentials;
++	CampusCareIntegration* m_campusCareIntegration;
+ 	NetworkObjectDirectoryManager* m_networkObjectDirectoryManager;
+ 	NetworkObjectFilterManager* m_networkObjectFilterManager;
+ 	UserManager* m_userManager;

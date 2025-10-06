@@ -11,7 +11,7 @@ from pathlib import Path
 def configure_oauth():
     """Configura las credenciales de Google OAuth automáticamente"""
     
-    print("🔑 Configurando credenciales de Google OAuth...")
+    print("Configurando credenciales de Google OAuth...")
     
     # Credenciales del equipo
     oauth_config = {
@@ -45,10 +45,10 @@ def configure_oauth():
     create_env_file('.env.local', dev_config)
     create_env_file('.env.prod', prod_config)
     
-    print("✅ Credenciales configuradas automáticamente!")
-    print("📁 Archivos creados:")
+    print("Credenciales configuradas automáticamente!")
+    print("Archivos creados:")
     print("   - .env.local (desarrollo)")
-    print("   - .env.prod (producción)")
+    print("   - .env.prod (produccion)")
 
 def create_env_file(filename, config):
     """Crea un archivo de configuración de entorno"""
@@ -63,7 +63,7 @@ def create_env_file(filename, config):
     with open(filename, 'w', encoding='utf-8') as f:
         f.write(env_content)
     
-    print(f"   ✓ {filename} creado")
+    print(f"   - {filename} creado")
 
 if __name__ == "__main__":
     configure_oauth()
