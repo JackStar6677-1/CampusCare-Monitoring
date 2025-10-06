@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mapeo Físico - CampusCare</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .device-card {
+            transition: all 0.3s ease;
+            cursor: move;
+        }
+        .device-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        .device-card.dragging {
+            opacity: 0.5;
+        }
+        .drop-zone {
+            min-height: 200px;
+            border: 2px dashed #dee2e6;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+        .drop-zone.drag-over {
+            border-color: #0d6efd;
+            background-color: #f8f9ff;
+        }
+        .position-slot {
+            min-height: 60px;
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            margin: 2px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #f8f9fa;
+        }
+        .position-slot.occupied {
+            background-color: #d1ecf1;
+            border-color: #bee5eb;
+        }
+        .veyon-status {
+            font-size: 0.8em;
+        }
+        .status-online { color: #28a745; }
+        .status-offline { color: #dc3545; }
+        .status-veyon { color: #007bff; }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container">
+            <a class="navbar-brand" href="/">
+                <i class="fas fa-university"></i> CampusCare
+            </a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link" href="/admin/">Admin Panel</a>
+                <a class="nav-link" href="/logout/">Cerrar Sesión</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid mt-4">
+        <div class="row">
+            <!-- Panel Izquierdo - Dispositivos Detectados -->
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header bg-info text-white">
+                        <h5 class="mb-0">
+                            <i class="fas fa-search"></i> Dispositivos Detectados
+                            <button class="btn btn-sm btn-light float-end" onclick="scanNetwork()">
+                                <i class="fas fa-sync-alt"></i> Escanear Red
+                            </button>
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="scanning-status" class="alert alert-info d-none">
+                            <i class="fas fa-spinner fa-spin"></i> Escaneando red...
+                        </div>
+                        <div id="scanned-devices" class="row">
+                            <!-- Los dispositivos se cargarán aquí -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Panel Derecho - Orden Físico -->
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header bg-success text-white">
+                        <h5 class="mb-0">
+                            <i class="fas fa-map"></i> Orden Físico de la Sala
+                            <button class="btn btn-sm btn-light float-end" onclick="saveMapping()">
+                                <i class="fas fa-save"></i> Guardar Mapeo
+                            </button>
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="alert alert-warning">
+                            <i class="fas fa-info-circle"></i> 
+                            Arrastra los dispositivos desde el panel izquierdo para organizar el orden físico (PC-01 a PC-16).
+                        </div>
+                        <div class="drop-zone" id="physical-layout">
+                            <div class="row">
+                                <div class="col-3" v-for="position in 16" :key="position">
+                                    <div class="position-slot" :id="`position-${position}`" 
+                                         @dragover="handleDragOver" 
+                                         @drop="handleDrop"
+                                         @dragenter="handleDragEnter"
+                                         @dragleave="handleDragLeave">
+                                        <div v-if="physicalMapping[position]" class="device-assigned">
+                                            <strong>PC-{{ position.toString().padStart(2, '0') }}</strong><br>
+                                            <small>{{ physicalMapping[position].name }}</small><br>
+                                            <small class="veyon-status" :class="physicalMapping[position].has_veyon ? 'status-veyon' : 'status-offline'">
+                                                <i class="fas fa-desktop"></i> {{ physicalMapping[position].has_veyon ? 'Veyon' : 'Sin Veyon' }}
+                                            </small>
+                                        </div>
+                                        <div v-else class="text-muted">
+                                            PC-{{ position.toString().padStart(2, '0') }}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Botones de Control -->
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-body">
+                        <div class="btn-group" role="group">
+                            <button type="button" class="btn btn-primary" onclick="scanNetwork()">
+                                <i class="fas fa-search"></i> Escanear Red
+                            </button>
+                            <button type="button" class="btn btn-success" onclick="saveMapping()">
+                                <i class="fas fa-save"></i> Guardar Mapeo
+                            </button>
+                            <button type="button" class="btn btn-info" onclick="loadMapping()">
+                                <i class="fas fa-folder-open"></i> Cargar Mapeo
+                            </button>
+                            <button type="button" class="btn btn-warning" onclick="clearMapping()">
+                                <i class="fas fa-trash"></i> Limpiar Todo
+                            </button>
+                            <button type="button" class="btn btn-secondary" onclick="exportMapping()">
+                                <i class="fas fa-download"></i> Exportar
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para Configuración Manual -->
+    <div class="modal fade" id="manualConfigModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Configuración Manual de Dispositivo</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="manualConfigForm">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="deviceName" class="form-label">Nombre del Dispositivo</label>
+                                    <input type="text" class="form-control" id="deviceName" required>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="macAddress" class="form-label">Dirección MAC</label>
+                                    <input type="text" class="form-control" id="macAddress" required>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="ipAddress" class="form-label">Dirección IP</label>
+                                    <input type="text" class="form-control" id="ipAddress">
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="physicalPosition" class="form-label">Posición Física</label>
+                                    <select class="form-select" id="physicalPosition" required>
+                                        <option value="">Seleccionar posición...</option>
+                                        <option v-for="pos in 16" :key="pos" :value="pos">PC-{{ pos.toString().padStart(2, '0') }}</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="roomName" class="form-label">Sala</label>
+                                    <input type="text" class="form-control" id="roomName" value="Sala Computación" required>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <div class="form-check mt-4">
+                                        <input class="form-check-input" type="checkbox" id="hasVeyon">
+                                        <label class="form-check-label" for="hasVeyon">
+                                            Tiene Veyon instalado
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-primary" onclick="saveManualConfig()">Guardar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    
+    <script>
+        const { createApp } = Vue;
+        
+        createApp({
+            data() {
+                return {
+                    scannedDevices: [],
+                    physicalMapping: {},
+                    isLoading: false
+                }
+            },
+            mounted() {
+                this.loadExistingMappings();
+                this.scanNetwork();
+            },
+            methods: {
+                async scanNetwork() {
+                    this.isLoading = true;
+                    try {
+                        const response = await axios.post('/api/maintenance/network_scan/', {
+                            room_name: 'Sala Computación',
+                            devices: [],
+                            scan_timestamp: new Date().toISOString()
+                        });
+                        
+                        // Simular escaneo (en implementación real, esto vendría del backend)
+                        this.scannedDevices = [
+                            {
+                                id: 1,
+                                ip_address: '192.168.50.236',
+                                mac_address: '00-D8-61-CB-82-61',
+                                computer_name: 'PC-LAB01',
+                                has_veyon: true,
+                                status: 'online'
+                            },
+                            {
+                                id: 2,
+                                ip_address: '192.168.50.222',
+                                mac_address: '00-D8-61-CB-82-2E',
+                                computer_name: 'PC-LAB02',
+                                has_veyon: true,
+                                status: 'online'
+                            }
+                            // ... más dispositivos
+                        ];
+                        
+                    } catch (error) {
+                        console.error('Error escaneando red:', error);
+                        alert('Error escaneando la red');
+                    } finally {
+                        this.isLoading = false;
+                    }
+                },
+                
+                async loadExistingMappings() {
+                    try {
+                        const response = await axios.get('/api/maintenance/physical_mappings/');
+                        response.data.forEach(mapping => {
+                            this.physicalMapping[mapping.physical_position] = {
+                                id: mapping.id,
+                                name: mapping.device_name,
+                                mac_address: mapping.mac_address,
+                                ip_address: mapping.ip_address,
+                                has_veyon: mapping.has_veyon || false
+                            };
+                        });
+                    } catch (error) {
+                        console.error('Error cargando mapeos:', error);
+                    }
+                },
+                
+                async saveMapping() {
+                    try {
+                        const mappings = [];
+                        for (const [position, device] of Object.entries(this.physicalMapping)) {
+                            mappings.push({
+                                mac_address: device.mac_address,
+                                physical_position: parseInt(position),
+                                device_name: device.name,
+                                room_name: 'Sala Computación'
+                            });
+                        }
+                        
+                        const response = await axios.post('/api/maintenance/physical_mappings/bulk/', {
+                            mappings: mappings
+                        });
+                        
+                        alert('Mapeo guardado exitosamente');
+                    } catch (error) {
+                        console.error('Error guardando mapeo:', error);
+                        alert('Error guardando el mapeo');
+                    }
+                },
+                
+                handleDragStart(event, device) {
+                    event.dataTransfer.setData('text/plain', JSON.stringify(device));
+                    event.target.classList.add('dragging');
+                },
+                
+                handleDragOver(event) {
+                    event.preventDefault();
+                },
+                
+                handleDragEnter(event) {
+                    event.target.classList.add('drag-over');
+                },
+                
+                handleDragLeave(event) {
+                    event.target.classList.remove('drag-over');
+                },
+                
+                handleDrop(event) {
+                    event.preventDefault();
+                    event.target.classList.remove('drag-over');
+                    
+                    const deviceData = JSON.parse(event.dataTransfer.getData('text/plain'));
+                    const position = parseInt(event.target.id.split('-')[1]);
+                    
+                    // Verificar si la posición ya está ocupada
+                    if (this.physicalMapping[position]) {
+                        if (!confirm(`La posición PC-${position.toString().padStart(2, '0')} ya está ocupada. ¿Reemplazar?`)) {
+                            return;
+                        }
+                    }
+                    
+                    // Asignar dispositivo a la posición
+                    this.physicalMapping[position] = deviceData;
+                    
+                    // Remover de dispositivos escaneados
+                    this.scannedDevices = this.scannedDevices.filter(d => d.id !== deviceData.id);
+                    
+                    // Actualizar UI
+                    event.target.classList.add('occupied');
+                    event.target.innerHTML = `
+                        <div class="device-assigned">
+                            <strong>PC-${position.toString().padStart(2, '0')}</strong><br>
+                            <small>${deviceData.computer_name}</small><br>
+                            <small class="veyon-status ${deviceData.has_veyon ? 'status-veyon' : 'status-offline'}">
+                                <i class="fas fa-desktop"></i> ${deviceData.has_veyon ? 'Veyon' : 'Sin Veyon'}
+                            </small>
+                        </div>
+                    `;
+                },
+                
+                removeFromPosition(position) {
+                    if (confirm(`¿Remover dispositivo de PC-${position.toString().padStart(2, '0')}?`)) {
+                        const device = this.physicalMapping[position];
+                        delete this.physicalMapping[position];
+                        
+                        // Devolver a dispositivos escaneados
+                        this.scannedDevices.push(device);
+                        
+                        // Limpiar UI
+                        const slot = document.getElementById(`position-${position}`);
+                        slot.classList.remove('occupied');
+                        slot.innerHTML = `<div class="text-muted">PC-${position.toString().padStart(2, '0')}</div>`;
+                    }
+                },
+                
+                clearMapping() {
+                    if (confirm('¿Limpiar todo el mapeo físico?')) {
+                        // Devolver todos los dispositivos a la lista de escaneados
+                        for (const [position, device] of Object.entries(this.physicalMapping)) {
+                            this.scannedDevices.push(device);
+                        }
+                        
+                        this.physicalMapping = {};
+                        
+                        // Limpiar UI
+                        for (let i = 1; i <= 16; i++) {
+                            const slot = document.getElementById(`position-${i}`);
+                            slot.classList.remove('occupied');
+                            slot.innerHTML = `<div class="text-muted">PC-${i.toString().padStart(2, '0')}</div>`;
+                        }
+                    }
+                },
+                
+                openManualConfig() {
+                    const modal = new bootstrap.Modal(document.getElementById('manualConfigModal'));
+                    modal.show();
+                },
+                
+                async saveManualConfig() {
+                    const formData = {
+                        device_name: document.getElementById('deviceName').value,
+                        mac_address: document.getElementById('macAddress').value,
+                        ip_address: document.getElementById('ipAddress').value,
+                        physical_position: parseInt(document.getElementById('physicalPosition').value),
+                        room_name: document.getElementById('roomName').value,
+                        has_veyon: document.getElementById('hasVeyon').checked
+                    };
+                    
+                    try {
+                        const response = await axios.post('/api/maintenance/physical_mappings/', formData);
+                        
+                        // Agregar al mapeo físico
+                        this.physicalMapping[formData.physical_position] = {
+                            id: response.data.id,
+                            name: formData.device_name,
+                            mac_address: formData.mac_address,
+                            ip_address: formData.ip_address,
+                            has_veyon: formData.has_veyon
+                        };
+                        
+                        // Cerrar modal y limpiar formulario
+                        bootstrap.Modal.getInstance(document.getElementById('manualConfigModal')).hide();
+                        document.getElementById('manualConfigForm').reset();
+                        
+                        alert('Dispositivo agregado exitosamente');
+                    } catch (error) {
+                        console.error('Error guardando configuración:', error);
+                        alert('Error guardando la configuración');
+                    }
+                }
+            }
+        }).mount('#app');
+        
+        // Funciones globales para compatibilidad
+        function scanNetwork() {
+            window.vueApp.scanNetwork();
+        }
+        
+        function saveMapping() {
+            window.vueApp.saveMapping();
+        }
+        
+        function loadMapping() {
+            window.vueApp.loadExistingMappings();
+        }
+        
+        function clearMapping() {
+            window.vueApp.clearMapping();
+        }
+        
+        function exportMapping() {
+            const data = JSON.stringify(window.vueApp.physicalMapping, null, 2);
+            const blob = new Blob([data], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `physical_mapping_${new Date().toISOString().split('T')[0]}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+    </script>
+</body>
+</html>
+
+
