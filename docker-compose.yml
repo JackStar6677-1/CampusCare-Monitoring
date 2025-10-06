@@ -24,11 +24,11 @@ services:
     command: /app/docker-entrypoint.sh
     environment:
       - DEBUG=False
-      - DATABASE_URL=postgres://campuscare:campuscare123@db:5432/campuscare
-      - SECRET_KEY=your-production-secret-key-change-this
+      - DATABASE_URL=${DATABASE_URL}
+      - SECRET_KEY=${SECRET_KEY}
       - ALLOWED_HOSTS=localhost,127.0.0.1,yourdomain.com
-      - GOOGLE_OAUTH2_CLIENT_ID=307562557576-0fd8ta7i09i1e6it5hstla13jsomeq2s.apps.googleusercontent.com
-      - GOOGLE_OAUTH2_CLIENT_SECRET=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
+      - GOOGLE_OAUTH2_CLIENT_ID=${GOOGLE_OAUTH2_CLIENT_ID}
+      - GOOGLE_OAUTH2_CLIENT_SECRET=${GOOGLE_OAUTH2_CLIENT_SECRET}
       - CORS_ALLOW_ALL_ORIGINS=False
     volumes:
       - static_volume:/app/staticfiles
