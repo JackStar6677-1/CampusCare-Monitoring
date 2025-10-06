@@ -24,6 +24,10 @@ setup: ## Configuración inicial completa
 	python manage.py collectstatic --noinput
 	@echo "Configuración inicial completada"
 
+setup-team: ## Configurar para el equipo de desarrollo
+	python scripts/configure_oauth.py
+	@echo "Configuración del equipo completada"
+
 # Desarrollo
 dev: ## Ejecutar en modo desarrollo
 	python manage.py runserver

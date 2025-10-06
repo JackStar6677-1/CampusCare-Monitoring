@@ -7,7 +7,7 @@ Sistema de monitoreo y gestión para laboratorios de computación con integraci�
 - **Monitoreo Inteligente**: Seguimiento automático de dispositivos y métricas del sistema
 - **Tours Virtuales**: Creación y gestión de recorridos virtuales interactivos
 - **Mapeo Físico**: Mapeo automático de dispositivos por posición física
-- **Integración Veyon**: Gestión de aulas de computación con Veyon
+- **Integración Veyon**: Gestión de aulas de computación con [Veyon](https://github.com/veyon/veyon/) - software libre para monitoreo de computadoras
 - **PWA**: Aplicación web progresiva con soporte offline
 - **API REST**: API completa para integración con otros sistemas
 
@@ -27,12 +27,36 @@ Sistema de monitoreo y gestión para laboratorios de computación con integraci�
 
 ## Instalación y Configuración
 
-### Desarrollo Local
+### Para el Equipo de Desarrollo
 
 1. **Clonar el repositorio**
 ```bash
-git clone <repository-url>
-cd MonitoreoStudents
+git clone https://github.com/JackStar6677-1/CampusCare-Monitoring.git
+cd CampusCare-Monitoring
+```
+
+2. **Configurar automáticamente (incluye credenciales OAuth)**
+```bash
+make setup-team
+```
+
+3. **Instalar dependencias y configurar**
+```bash
+make install
+make setup
+```
+
+4. **Ejecutar en desarrollo**
+```bash
+make dev
+```
+
+### Desarrollo Local (Manual)
+
+1. **Clonar el repositorio**
+```bash
+git clone https://github.com/JackStar6677-1/CampusCare-Monitoring.git
+cd CampusCare-Monitoring
 ```
 
 2. **Crear entorno virtual**

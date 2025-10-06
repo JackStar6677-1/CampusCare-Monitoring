@@ -156,10 +156,10 @@ Thumbs.db
 .cursorignore
 
 # Archivos de configuración local
-env.local
-env.prod
 .env.local
 .env.prod
+env.local
+env.prod
 
 # Archivos temporales
 *.tmp
