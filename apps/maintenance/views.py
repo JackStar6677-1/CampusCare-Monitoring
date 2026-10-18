@@ -8,7 +8,7 @@ from django.views.decorators.http import require_http_methods
 from django.db.models import Count, Q
 from rest_framework import generics, status
 from rest_framework.decorators import api_view, permission_classes
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import BasePermission
 from rest_framework.response import Response
 from .models import Room, Device, Report, Metric, PhysicalMapping
 from .serializers import (
@@ -22,71 +22,81 @@ from datetime import datetime
 logger = logging.getLogger(__name__)
 
 
+class IsMaintenanceStaff(BasePermission):
+    """El inventario institucional solo es accesible para técnicos y administradores."""
+
+    def has_permission(self, request, view):
+        try:
+            return bool(request.user.is_authenticated and (request.user.is_superuser or request.user.role in ("admin", "tecnico")))
+        except (AttributeError, TypeError):
+            return False
+
+
 class RoomListView(generics.ListCreateAPIView):
     """Lista y crea salas"""
     queryset = Room.objects.all()
     serializer_class = RoomSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsMaintenanceStaff]
 
 
 class RoomDetailView(generics.RetrieveUpdateDestroyAPIView):
     """Detalle, actualiza y elimina una sala"""
     queryset = Room.objects.all()
     serializer_class = RoomSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsMaintenanceStaff]
 
 
 class DeviceListView(generics.ListCreateAPIView):
     """Lista y crea dispositivos"""
     queryset = Device.objects.all()
     serializer_class = DeviceSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsMaintenanceStaff]
 
 
 class DeviceDetailView(generics.RetrieveUpdateDestroyAPIView):
     """Detalle, actualiza y elimina un dispositivo"""
     queryset = Device.objects.all()
     serializer_class = DeviceSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsMaintenanceStaff]
 
 
 class ReportListView(generics.ListCreateAPIView):
     """Lista y crea reportes"""
     queryset = Report.objects.all()
     serializer_class = ReportSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsMaintenanceStaff]
 
 
 class ReportDetailView(generics.RetrieveUpdateDestroyAPIView):
     """Detalle, actualiza y elimina un reporte"""
     queryset = Report.objects.all()
     serializer_class = ReportSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsMaintenanceStaff]
 
 
 class MetricListView(generics.ListCreateAPIView):
     """Lista y crea métricas"""
     queryset = Metric.objects.all()
     serializer_class = MetricSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsMaintenanceStaff]
 
 
 class PhysicalMappingListView(generics.ListCreateAPIView):
     """Lista y crea mapeos físicos"""
     queryset = PhysicalMapping.objects.all()
     serializer_class = PhysicalMappingSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsMaintenanceStaff]
 
 
 class PhysicalMappingDetailView(generics.RetrieveUpdateDestroyAPIView):
     """Detalle, actualiza y elimina un mapeo físico"""
     queryset = PhysicalMapping.objects.all()
     serializer_class = PhysicalMappingSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsMaintenanceStaff]
 
 
 @api_view(['GET'])
-@permission_classes([IsAuthenticated])
+@permission_classes([IsMaintenanceStaff])
 def dashboard_data(request):
     """Obtiene datos para el dashboard"""
     try:
@@ -134,7 +144,7 @@ def dashboard_data(request):
 
 
 @api_view(['GET'])
-@permission_classes([IsAuthenticated])
+@permission_classes([IsMaintenanceStaff])
 def room_devices(request, room_id):
     """Obtiene dispositivos de una sala específica"""
     try:
@@ -150,7 +160,7 @@ def room_devices(request, room_id):
 
 
 @api_view(['POST'])
-@permission_classes([IsAuthenticated])
+@permission_classes([IsMaintenanceStaff])
 def device_status_update(request, device_id):
     """Actualiza el estado de un dispositivo"""
     try:
@@ -177,7 +187,7 @@ def device_status_update(request, device_id):
 
 
 @api_view(['POST'])
-@permission_classes([IsAuthenticated])
+@permission_classes([IsMaintenanceStaff])
 def network_scan(request):
     """Recibe resultados de escaneo de red"""
     try:
@@ -216,7 +226,7 @@ def network_scan(request):
 
 
 @api_view(['POST'])
-@permission_classes([IsAuthenticated])
+@permission_classes([IsMaintenanceStaff])
 def device_report(request):
     """Recibe reportes de monitoreo de dispositivos"""
     try:
@@ -277,7 +287,7 @@ def physical_mapping_view(request):
 
 
 @api_view(['GET'])
-@permission_classes([IsAuthenticated])
+@permission_classes([IsMaintenanceStaff])
 def physical_mappings_by_room(request, room_id):
     """Obtiene mapeos físicos por sala"""
     try:
@@ -293,7 +303,7 @@ def physical_mappings_by_room(request, room_id):
 
 
 @api_view(['GET'])
-@permission_classes([IsAuthenticated])
+@permission_classes([IsMaintenanceStaff])
 def physical_mappings_by_mac(request, mac_address):
     """Obtiene mapeo físico por MAC address"""
     try:
@@ -308,7 +318,7 @@ def physical_mappings_by_mac(request, mac_address):
 
 
 @api_view(['POST'])
-@permission_classes([IsAuthenticated])
+@permission_classes([IsMaintenanceStaff])
 def physical_mappings_bulk_create(request):
     """Crea múltiples mapeos físicos"""
     try:

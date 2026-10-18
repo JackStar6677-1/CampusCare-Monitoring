@@ -193,3 +193,4 @@ logs/
 # Archivos de configuración específicos del sistema
 config.json
 scanner_config.json
+graphify-out/

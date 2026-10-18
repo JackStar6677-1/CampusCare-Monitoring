@@ -7,11 +7,9 @@ services:
     environment:
       POSTGRES_DB: campuscare
       POSTGRES_USER: campuscare
-      POSTGRES_PASSWORD: campuscare123
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD fuera del repositorio}
     volumes:
       - postgres_data:/var/lib/postgresql/data
-    ports:
-      - "5432:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U campuscare"]
       interval: 30s
@@ -61,5 +59,4 @@ volumes:
   static_volume:
   media_volume:
   logs_volume:
-
 
